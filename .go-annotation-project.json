@@ -1,0 +1,174 @@
+{
+  "schema_version": 1,
+  "name": "signal-archive",
+  "summary": "Local HTTP service for field observation record archiving, search, review and JSONL export.",
+  "user_roles": [
+    "采集员",
+    "复核员",
+    "分析员"
+  ],
+  "entities": [
+    "SignalRecord",
+    "ReviewCase",
+    "SearchQuery",
+    "ArchiveBundle"
+  ],
+  "workflows": [
+    {
+      "id": "ingest-record",
+      "name": "提交观测记录",
+      "actor": "采集员",
+      "entry": "POST /v1/records",
+      "steps": [
+        "校验字段与标签",
+        "写入内存档案"
+      ],
+      "success": "返回待复核记录",
+      "failure": "字段缺失或重复 ID",
+      "verification": "API integration check"
+    },
+    {
+      "id": "search-records",
+      "name": "检索观测记录",
+      "actor": "分析员",
+      "entry": "GET /v1/records",
+      "steps": [
+        "解析筛选条件",
+        "稳定排序并分页"
+      ],
+      "success": "返回符合条件记录",
+      "failure": "非法时间范围",
+      "verification": "组合筛选 check"
+    },
+    {
+      "id": "review-record",
+      "name": "复核观测记录",
+      "actor": "复核员",
+      "entry": "POST /v1/records/{id}/review",
+      "steps": [
+        "读取待复核记录",
+        "写入决定和意见"
+      ],
+      "success": "状态更新",
+      "failure": "不存在或状态冲突",
+      "verification": "state transition check"
+    },
+    {
+      "id": "export-archive",
+      "name": "导出档案包",
+      "actor": "分析员",
+      "entry": "GET /v1/archive/export",
+      "steps": [
+        "创建一致性快照",
+        "编码 JSONL 内容"
+      ],
+      "success": "返回归档内容",
+      "failure": "无记录",
+      "verification": "export check"
+    }
+  ],
+  "module_plan": [
+    {
+      "package": "internal/domain",
+      "responsibility": "实体、状态与领域错误",
+      "workflow_ids": [
+        "ingest-record",
+        "search-records",
+        "review-record",
+        "export-archive"
+      ]
+    },
+    {
+      "package": "internal/validate",
+      "responsibility": "请求字段和筛选条件校验",
+      "workflow_ids": [
+        "ingest-record",
+        "search-records"
+      ]
+    },
+    {
+      "package": "internal/store",
+      "responsibility": "并发安全的内存持久化与快照",
+      "workflow_ids": [
+        "ingest-record",
+        "search-records",
+        "review-record",
+        "export-archive"
+      ]
+    },
+    {
+      "package": "internal/service",
+      "responsibility": "业务流程编排与统计",
+      "workflow_ids": [
+        "ingest-record",
+        "search-records",
+        "review-record",
+        "export-archive"
+      ]
+    },
+    {
+      "package": "internal/httpapi",
+      "responsibility": "HTTP 路由、JSON 编码与错误映射",
+      "workflow_ids": [
+        "ingest-record",
+        "search-records",
+        "review-record",
+        "export-archive"
+      ]
+    },
+    {
+      "package": "internal/format",
+      "responsibility": "归档 JSONL 编码",
+      "workflow_ids": [
+        "export-archive"
+      ]
+    },
+    {
+      "package": "internal/transport",
+      "responsibility": "HTTP 输入输出 DTO",
+      "workflow_ids": [
+        "ingest-record",
+        "search-records",
+        "review-record",
+        "export-archive"
+      ]
+    }
+  ],
+  "interfaces": [
+    {
+      "method": "GET",
+      "path": "/healthz",
+      "workflow_ids": [
+        "ingest-record"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/records",
+      "workflow_ids": [
+        "ingest-record"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/records",
+      "workflow_ids": [
+        "search-records"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/records/{id}/review",
+      "workflow_ids": [
+        "review-record"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/archive/export",
+      "workflow_ids": [
+        "export-archive"
+      ]
+    }
+  ]
+}
