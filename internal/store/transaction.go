@@ -16,7 +16,7 @@ func (t *Txn) Add(record domain.SignalRecord) { t.pending = append(t.pending, re
 func (t *Txn) Commit(ctx context.Context) error {
 	for _, record := range t.pending {
 		if err := t.repo.Put(ctx, record); err != nil {
-			return fmt.Errorf("commit record: %v", err)
+			return fmt.Errorf("commit record: %w", err)
 		}
 	}
 	t.pending = nil

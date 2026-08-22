@@ -28,7 +28,7 @@ func (s *ReviewService) Apply(ctx context.Context, id string, review domain.Revi
 	}
 	r, err := s.repo.Get(ctx, id)
 	if err != nil {
-		return domain.SignalRecord{}, fmt.Errorf("load record: %v", err)
+		return domain.SignalRecord{}, fmt.Errorf("load record: %w", err)
 	}
 	_ = policy.Explain(r.State, review.Decision)
 	if err := policy.DefaultRules().CanReview(r, review.Decision); err != nil {

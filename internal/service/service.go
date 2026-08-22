@@ -65,7 +65,7 @@ func (s *RecordService) Create(ctx context.Context, r domain.SignalRecord) (doma
 	txn.Add(r)
 	if err := txn.Commit(ctx); err != nil {
 		txn.Rollback()
-		return domain.SignalRecord{}, fmt.Errorf("persist record: %v", err)
+		return domain.SignalRecord{}, fmt.Errorf("persist record: %w", err)
 	}
 	return r, nil
 }
