@@ -17,6 +17,7 @@ func (s *Server) export(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusRequestTimeout, r.Context().Err())
 		return
 	}
+	defer func() { <-s.exportSlots }()
 
 	query, err := parseQuery(r)
 	if err != nil {
@@ -25,7 +26,6 @@ func (s *Server) export(w http.ResponseWriter, r *http.Request) {
 	}
 	bundle, err := s.services.Export.Bundle(r.Context(), query)
 	if err != nil {
-		return
 		writeError(w, http.StatusNotFound, err)
 		return
 	}
@@ -44,7 +44,6 @@ func (s *Server) export(w http.ResponseWriter, r *http.Request) {
 	} else {
 		w.Header().Set("content-type", "application/x-ndjson")
 	}
-	<-s.exportSlots
 	w.Header().Set("x-record-count", strconv.Itoa(len(bundle.Records)))
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write([]byte(content))
