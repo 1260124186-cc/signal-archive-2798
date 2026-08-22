@@ -1,0 +1,51 @@
+{
+  "shape": "backend",
+  "service": {
+    "command": "go run ./cmd/archive-server --addr 127.0.0.1:18081",
+    "startup_timeout_seconds": 20,
+    "health": {
+      "url": "http://127.0.0.1:18081/healthz",
+      "method": "GET",
+      "status": 200,
+      "contains": "healthy"
+    },
+    "api": {
+      "url": "http://127.0.0.1:18081/v1/records",
+      "method": "GET",
+      "status": 200,
+      "contains": "records"
+    }
+  },
+  "workflow_checks": [
+    {
+      "workflow_id": "ingest-record",
+      "url": "http://127.0.0.1:18081/v1/records",
+      "method": "POST",
+      "status": 201,
+      "body": "{\"title\":\"audit trace\",\"summary\":\"runtime sample\",\"source\":\"runtime-a\",\"place\":\"ridge-1\",\"observed_at\":\"2026-01-02T03:04:05Z\",\"tags\":[\"runtime\",\"sample\"],\"id\":\"runtime-a-001\"}",
+      "contains": "pending"
+    },
+    {
+      "workflow_id": "search-records",
+      "url": "http://127.0.0.1:18081/v1/records?source=runtime-a&tag=runtime",
+      "method": "GET",
+      "status": 200,
+      "contains": "audit trace"
+    },
+    {
+      "workflow_id": "review-record",
+      "url": "http://127.0.0.1:18081/v1/records/runtime-a-001/review",
+      "method": "POST",
+      "status": 200,
+      "body": "{\"decision\":\"approve\",\"reviewer\":\"runtime\",\"note\":\"checked\"}",
+      "contains": "approved"
+    },
+    {
+      "workflow_id": "export-archive",
+      "url": "http://127.0.0.1:18081/v1/archive/export?source=runtime-a",
+      "method": "GET",
+      "status": 200,
+      "contains": "audit trace"
+    }
+  ]
+}
