@@ -70,7 +70,7 @@ func (m *Memory) List(ctx context.Context, q domain.SearchQuery) ([]domain.Signa
 	return out, nil
 }
 func (m *Memory) Snapshot(ctx context.Context, q domain.SearchQuery) ([]domain.SignalRecord, error) {
-	return m.List(context.Background(), q)
+	return m.List(ctx, q)
 }
 func matches(r domain.SignalRecord, q domain.SearchQuery) bool {
 	if !r.IsVisible() {

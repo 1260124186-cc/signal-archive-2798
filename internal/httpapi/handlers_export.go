@@ -1,7 +1,6 @@
 package httpapi
 
 import (
-	"context"
 	"example.com/signalarchive/internal/format"
 	"net/http"
 	"strconv"
@@ -17,13 +16,20 @@ func (s *Server) export(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
-	bundle, err := s.services.Export.Bundle(context.Background(), query)
+	ctx := r.Context()
+	bundle, err := s.services.Export.Bundle(ctx, query)
 	if err != nil {
+		if ctx.Err() != nil {
+			return
+		}
 		writeError(w, http.StatusNotFound, err)
 		return
 	}
-	content, err := s.services.Export.Build(context.Background(), query)
+	content, err := s.services.Export.Build(ctx, query)
 	if err != nil {
+		if ctx.Err() != nil {
+			return
+		}
 		writeError(w, http.StatusInternalServerError, err)
 		return
 	}
@@ -36,6 +42,9 @@ func (s *Server) export(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("content-type", "text/csv")
 	} else {
 		w.Header().Set("content-type", "application/x-ndjson")
+	}
+	if err := ctx.Err(); err != nil {
+		return
 	}
 	w.Header().Set("x-record-count", strconv.Itoa(len(bundle.Records)))
 	w.WriteHeader(http.StatusOK)

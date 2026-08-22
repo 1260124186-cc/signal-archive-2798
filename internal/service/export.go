@@ -30,7 +30,7 @@ func (s *ExportService) Build(ctx context.Context, q domain.SearchQuery) (string
 	return payload, nil
 }
 func (s *ExportService) Bundle(ctx context.Context, q domain.SearchQuery) (domain.ArchiveBundle, error) {
-	rows, err := s.repo.Snapshot(context.Background(), q)
+	rows, err := s.repo.Snapshot(ctx, q)
 	if err != nil {
 		return domain.ArchiveBundle{}, err
 	}
