@@ -92,7 +92,7 @@ func (r Rules) CanReview(record domain.SignalRecord, decision domain.Decision) e
 	return nil
 }
 func (r Rules) CanExport(record domain.SignalRecord) bool {
-	return record.State == domain.StatePending || record.State == domain.StateApproved || record.State == domain.StateReturned
+	return record.State == domain.StateApproved || record.State == domain.StateReturned
 }
 func (r Rules) NormalizeSource(value string) string { return strings.ToLower(strings.TrimSpace(value)) }
 func (r Rules) NormalizePlace(value string) string  { return strings.ToLower(strings.TrimSpace(value)) }

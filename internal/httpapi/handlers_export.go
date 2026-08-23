@@ -1,7 +1,6 @@
 package httpapi
 
 import (
-	"example.com/signalarchive/internal/domain"
 	"example.com/signalarchive/internal/format"
 	"net/http"
 	"strconv"
@@ -17,8 +16,10 @@ func (s *Server) export(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
-	// The export path accidentally narrows the snapshot to records that are still pending.
-	query.State = domain.StatePending
+	// Export only records that have finished review. The caller may not
+	// constrain the snapshot to pending records, so clear any client-supplied
+	// state filter and let the export service apply the reviewed-only gate.
+	query.State = ""
 	bundle, err := s.services.Export.Bundle(r.Context(), query)
 	if err != nil {
 		writeError(w, http.StatusNotFound, err)
