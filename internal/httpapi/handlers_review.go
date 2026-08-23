@@ -1,7 +1,6 @@
 package httpapi
 
 import (
-	"context"
 	"example.com/signalarchive/internal/transport"
 	"net/http"
 	"strings"
@@ -22,7 +21,7 @@ func (s *Server) review(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &input) {
 		return
 	}
-	record, err := s.services.Review.Apply(context.Background(), id, input.Domain(id))
+	record, err := s.services.Review.Apply(r.Context(), id, input.Domain(id))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err)
 		return

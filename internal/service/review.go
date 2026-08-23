@@ -45,7 +45,7 @@ func (s *ReviewService) Apply(ctx context.Context, id string, review domain.Revi
 	}
 	r.State = review.TargetState()
 	r.UpdatedAt = s.clock.Now()
-	if err = s.repo.Replace(context.Background(), r); err != nil {
+	if err = s.repo.Replace(ctx, r); err != nil {
 		return domain.SignalRecord{}, err
 	}
 	return r, nil
