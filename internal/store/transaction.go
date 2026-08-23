@@ -13,8 +13,11 @@ type Txn struct {
 func Begin(repo Repository) *Txn              { return &Txn{repo: repo} }
 func (t *Txn) Add(record domain.SignalRecord) { t.pending = append(t.pending, record.Clone()) }
 func (t *Txn) Commit(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	for _, record := range t.pending {
-		if err := t.repo.Put(context.Background(), record); err != nil {
+		if err := t.repo.Put(ctx, record); err != nil {
 			return err
 		}
 	}

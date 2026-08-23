@@ -1,7 +1,6 @@
 package httpapi
 
 import (
-	"context"
 	"example.com/signalarchive/internal/domain"
 	"example.com/signalarchive/internal/transport"
 	"example.com/signalarchive/internal/validate"
@@ -31,8 +30,16 @@ func (s *Server) createRecord(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &input) {
 		return
 	}
-	record, err := s.services.Ingest.Create(context.Background(), input.Domain())
+	if err := r.Context().Err(); err != nil {
+		writeError(w, http.StatusRequestTimeout, err)
+		return
+	}
+	record, err := s.services.Ingest.Create(r.Context(), input.Domain())
 	if err != nil {
+		if r.Context().Err() != nil {
+			writeError(w, http.StatusRequestTimeout, err)
+			return
+		}
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}

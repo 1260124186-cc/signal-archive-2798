@@ -55,6 +55,9 @@ func (s *RecordService) Create(ctx context.Context, r domain.SignalRecord) (doma
 	if r.ID == "" {
 		r.ID = makeID(r.Source, s.clock.Now())
 	}
+	if err := ctx.Err(); err != nil {
+		return domain.SignalRecord{}, err
+	}
 	now := s.clock.Now()
 	r.State = domain.StatePending
 	r.CreatedAt = now
@@ -62,7 +65,7 @@ func (s *RecordService) Create(ctx context.Context, r domain.SignalRecord) (doma
 	r.Tags = deduplicateLabels(r.Tags)
 	txn := store.Begin(s.repo)
 	txn.Add(r)
-	if err := txn.Commit(context.Background()); err != nil {
+	if err := txn.Commit(ctx); err != nil {
 		txn.Rollback()
 		return domain.SignalRecord{}, err
 	}
